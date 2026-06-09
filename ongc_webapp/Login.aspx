@@ -344,17 +344,19 @@
         </div>
 
         <!-- Hidden state fields -->
-        
-        
+        <asp:HiddenField
+        ID="hdnAuthState"
+        runat="server"
+        Value="LOGIN" />                
 
         <!-- ═══════════════════════════════════════════════
              EMPLOYEE SECTION
              ═══════════════════════════════════════════════ -->
         <div id="emp-section">
 
-            <button type="button" class="back-link" id="backBtn" onclick="switchEmployeeView('LOGIN')">
+            <buttton type="button" class="back-link" id="backBtn" onclick="switchEmployeeView('LOGIN')">
                 <i class="bi bi-arrow-left"></i> Back to Login
-            </button>
+            </buttton>
 
             <div class="sec-head" id="hdr-login">
                 <h2>Welcome Back</h2>
@@ -365,17 +367,28 @@
                 <p>Register your ONGC portal account</p>
             </div>
             <div class="sec-head" id="hdr-recovery" style="display:none;">
-                <h2>Recover Password</h2>
-                <p>We'll send a reset link to your corporate email</p>
+                <h2>Password Reset Request</h2>
+                <p>Submit a request for administrator approval</p>
             </div>
 
             <!-- Register: account type selector -->
-            
             <div class="field-group">
                 <label>User ID / CPF Number</label>
                 <div class="input-wrap no-eye">
                     <i class="bi bi-person ico-lead"></i>
                     <asp:TextBox ID="txtUsername" runat="server" placeholder="Enter your User ID or CPF"></asp:TextBox>
+                </div>
+            </div>
+
+            <div class="field-group" id="emp-reset-email-group" style="display:none;">
+                <label>Corporate Email</label>
+                <div class="input-wrap no-eye">
+                    <i class="bi bi-envelope ico-lead"></i>
+                    <asp:TextBox
+                        ID="txtResetEmail"
+                        runat="server"
+                        placeholder="yourname@ongc.co.in">
+                    </asp:TextBox>
                 </div>
             </div>
 
@@ -423,7 +436,9 @@
 
             <div class="form-footer" id="emp-footer-login">
                 <div class="footer-row">
-                    <button type="button" class="link-btn" onclick="switchEmployeeView('RECOVERY')">Forgot Password?</button>
+                    <a href="ResetRequest.aspx" class="link-btn">
+                        Forgot Password?
+                    </a>
                     <span>
                         New here?
                         <a href="Register.aspx"
@@ -440,7 +455,7 @@
                 Remembered it? <button type="button" class="link-btn" onclick="switchEmployeeView('LOGIN')">Back to Login</button>
             </div>
         </div>
-
+    </div>
 </form>
 <script>
 // @ts-nocheck
@@ -461,34 +476,45 @@
 /* ══════════════════════════════════════════════════════════
    EMPLOYEE VIEW  (Login / Register / Recovery)
 ══════════════════════════════════════════════════════════ */
-function switchEmployeeView(mode) {
-    show('hdr-login',    mode === 'LOGIN');
-    show('hdr-register', mode === 'REGISTER');
-    show('hdr-recovery', mode === 'RECOVERY');
+    function switchEmployeeView(mode) {
+        var stateField =
+            document.getElementById('<%= hdnAuthState.ClientID %>');
 
-    show('emp-pwd-group',     mode !== 'RECOVERY');
-    show('emp-confirm-group', mode === 'REGISTER');
-    show('emp-email-group',   mode !== 'LOGIN');
-    show('emp-dept-group',    mode === 'REGISTER');
-    
+        if (stateField) {
+            stateField.value = mode;
+        }
+        show('hdr-login',    mode === 'LOGIN');
+        show('hdr-register', mode === 'REGISTER');
+        show('hdr-recovery', mode === 'RECOVERY');
+        show('emp-reset-email-group', mode === 'RECOVERY');
 
-    var back = document.getElementById('backBtn');
-    if (back) {
-        back.style.display = (mode !== 'LOGIN') ? 'flex' : 'none';
+        show('emp-pwd-group',     mode !== 'RECOVERY');
+        show('emp-confirm-group', mode === 'REGISTER');
+        show('emp-email-group',   mode !== 'REGISTER');
+        show('emp-dept-group', mode === 'REGISTER');
+
+        var back = document.getElementById('backBtn');
+        if (back) {
+            back.style.display = (mode !== 'LOGIN') ? 'flex' : 'none';
+        }
+
+        show('emp-footer-login',    mode === 'LOGIN');
+        show('emp-footer-register', mode === 'REGISTER');
+        show('emp-footer-recovery', mode === 'RECOVERY');
+
+        var labels = {
+            LOGIN: 'LOG IN',
+            REGISTER: 'CREATE ACCOUNT',
+            RECOVERY: 'SUBMIT REQUEST'
+        };
+
+        var loginBtn = document.getElementById('<%= btnLogin.ClientID %>');
+                if (loginBtn) {
+                    loginBtn.value = labels[mode];
+                    loginBtn.innerText = labels[mode];
+                }
+        hideAlert();
     }
-
-    show('emp-footer-login',    mode === 'LOGIN');
-    show('emp-footer-register', mode === 'REGISTER');
-    show('emp-footer-recovery', mode === 'RECOVERY');
-
-    var labels = { LOGIN: 'LOG IN', REGISTER: 'CREATE ACCOUNT', RECOVERY: 'SEND RESET LINK' };
-    var loginBtn = document.getElementById('<%= btnLogin.ClientID %>');
-            if (loginBtn) {
-                loginBtn.value = labels[mode];
-                loginBtn.innerText = labels[mode];
-            }
-    hideAlert();
-}
 
 /* ══════════════════════════════════════════════════════════
    EMPLOYEE REGISTER: Account type (Employee / Admin)

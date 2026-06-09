@@ -25,7 +25,7 @@ namespace ongc_webapp
 
         protected void btnLogin_Click(object sender, EventArgs e)
         {
-            string authMode = "LOGIN";
+            string authMode = hdnAuthState.Value;
             string username = txtUsername.Text.Trim();
             string password = txtPassword.Text.Trim();
 
@@ -46,7 +46,7 @@ namespace ongc_webapp
             if (authMode == "RECOVERY")
             {
                 string corporateEmail =
-                    txtCorporateEmail.Text.Trim();
+                    txtResetEmail.Text.Trim();
 
                 if (string.IsNullOrEmpty(corporateEmail))
                 {
@@ -60,16 +60,63 @@ namespace ongc_webapp
                     return;
                 }
 
-                ClientScript.RegisterStartupScript(
-                    this.GetType(),
-                    "RecoverySuccess",
-                    $"alert('Recovery link sent to {corporateEmail}');",
-                    true
-                );
+                try
+                {
+                    using (NpgsqlConnection conn =
+                        new NpgsqlConnection(connString))
+                    {
+                        conn.Open();
 
-                txtCorporateEmail.Text = "";
+                        string query = @"
+                INSERT INTO password_reset_requests
+                (
+                    employee_id,
+                    corporate_email,
+                    status
+                )
+                VALUES
+                (
+                    @EmployeeId,
+                    @Email,
+                    'PENDING'
+                )";
 
-                return;
+                        using (NpgsqlCommand cmd =
+                            new NpgsqlCommand(query, conn))
+                        {
+                            cmd.Parameters.AddWithValue(
+                                "@EmployeeId",
+                                username
+                            );
+
+                            cmd.Parameters.AddWithValue(
+                                "@Email",
+                                corporateEmail
+                            );
+
+                            cmd.ExecuteNonQuery();
+                        }
+                    }
+
+                    ClientScript.RegisterStartupScript(
+                        this.GetType(),
+                        "ResetRequest",
+                        "alert('Password reset request submitted. Awaiting administrator approval.');",
+                        true
+                    );
+
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    Response.Write(
+                        "<script>alert('Error: " +
+                        ex.Message.Replace("'", "") +
+                        "');</script>"
+                    );
+
+                    return;
+                }
             }
 
             // PASSWORD VALIDATION
